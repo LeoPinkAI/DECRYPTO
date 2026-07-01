@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DECRYPTO 終極雙層自動化記錄紙</title>
+    <style>
+        /* 預設：白色正面外觀 */
+        :root {
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --border-color: #cccccc;
+            --text-color: #222222;
+            --accent-color: #4a90e2;
+            --tab-bg: #e9ecef;
+            --input-bg: #ffffff;
+        }
+
+        /* 變身：黑色反面外觀 */
+        body.dark-mode {
+            --bg-color: #0b0b0e;
+            --card-bg: #1a1a24;
+            --border-color: #444444;
+            --text-color: #f0f0f5;
+            --accent-color: #ff4757;
+            --tab-bg: #2d2d3a;
+            --input-bg: #252533;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 6px;
+            display: flex;
+            justify-content: center;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 600px;
+            background: var(--card-bg);
+            border: 2px solid var(--text-color);
+            border-radius: 10px;
+            padding: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        /* 單行置頂導航列 */
+        .compact-header {
+            position: sticky;
+            top: -6px; 
+            background: var(--card-bg);
+            padding: 4px 0 6px 0;
+            border-bottom: 2px solid var(--text-color);
+            margin-bottom: 10px;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .title-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .title {
+            font-size: 16px;
+            font-weight: 900;
+            letter-spacing: 1px;
+        }
+
+        .side-badge {
+            font-size: 10px;
+            font-weight: bold;
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: white;
+            white-space: nowrap;
+        }
+        .side-badge.us { background-color: #4a90e2; }
+        .side-badge.enemy { background-color: #ff4757; }
+
+        .action-group {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .btn-action {
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 11px;
+            cursor: pointer;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+            -webkit-tap-highlight-color: transparent;
+            white-space: nowrap;
+        }
+
+        .btn-flip { background-color: var(--accent-color); color: white; }
+        .btn-reset { background-color: #666666; color: white; }
+
+        /* 強制雙列：左邊 1-4，右邊 5-8 */
+        .rounds-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr; 
+            grid-template-rows: repeat(4, auto); 
+            grid-auto-flow: column; 
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .round-card {
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            overflow: hidden;
+            background: rgba(0,0,0,0.01);
+        }
+
+        .round-header {
+            background: var(--tab-bg);
+            padding: 4px 6px;
+            font-weight: bold;
+            font-size: 11px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .round-rows {
+            padding: 4px;
+        }
+
+        .clue-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 4px;
+            gap: 4px;
+        }
+        .clue-row:last-child { margin-bottom: 0; }
+
+        .clue-input {
+            flex: 1;
+            min-width: 0; 
+            background: var(--input-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 5px;
+            font-size: 12px;
+            border-radius: 3px;
+        }
+
+        .code-box {
+            width: 26px;
+            height: 26px;
+            background: var(--input-bg);
+            color: var(--text-color);
+            text-align: center;
+            font-weight: bold;
+            font-size: 13px;
+            border: 1px solid var(--border-color);
+            border-radius: 3px;
+        }
+
+        .code-box.enemy {
+            border-style: dashed;
+            border-color: var(--accent-color);
+        }
+
+        /* 四個重要密碼追蹤框的佈局 */
+        .keywords-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+            border-top: 2px dashed var(--border-color);
+            padding-top: 10px;
+        }
+
+        @media (min-width: 480px) {
+            .keywords-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+
+        .keyword-card {
+            border: 1px solid var(--text-color);
+            border-radius: 6px;
+            overflow: hidden;
+            background: var(--card-bg);
+        }
+
+        .keyword-header {
+            background: var(--text-color);
+            color: var(--card-bg);
+            text-align: center;
+            padding: 4px;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .keyword-textarea {
+            width: 100%;
+            height: 85px; 
+            background: var(--input-bg);
+            color: var(--text-color);
+            border: none;
+            padding: 6px;
+            font-size: 12px;
+            resize: none;
+            outline: none;
+            line-height: 1.4;
+        }
+
+        /* 雙實體切換控制 */
+        #side-b { display: none; }
+        body.dark-mode #side-a { display: none; }
+        body.dark-mode #side-b { display: block; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+
+    <div id="side-a">
+        <header class="compact-header">
+            <div class="title-group">
+                <div class="title">DECRYPTO</div>
+                <div class="side-badge us">我方紀錄</div>
+            </div>
+            <div class="action-group">
+                <button class="btn-action btn-flip">翻轉紙張</button>
+                <button class="btn-action btn-reset">重置</button>
+            </div>
+        </header>
+        <div class="rounds-grid" id="a-rounds-box"></div>
+        <div class="keywords-grid" id="a-keywords-box"></div>
+    </div>
+
+    <div id="side-b">
+        <header class="compact-header">
+            <div class="title-group">
+                <div class="title">DECRYPTO</div>
+                <div class="side-badge enemy">敵方追蹤</div>
+            </div>
+            <div class="action-group">
+                <button class="btn-action btn-flip">翻轉紙張</button>
+                <button class="btn-action btn-reset">重置</button>
+            </div>
+        </header>
+        <div class="rounds-grid" id="b-rounds-box"></div>
+        <div class="keywords-grid" id="b-keywords-box"></div>
+    </div>
+</div>
+
+<script>
+    // 1. 動態生成雙面結構（回合卡片 + 01-04 追蹤框）
+    function buildInterface(prefix, roundsId, keywordsId, tipText) {
+        let roundsHtml = '';
+        for (let r = 1; r <= 8; r++) {
+            const rStr = String(r).padStart(2, '0');
+            roundsHtml += `
+                <div class="round-card">
+                    <div class="round-header">
+                        <span># ${rStr} 回合</span>
+                        <span style="font-size: 10px; opacity: 0.6;">${tipText}</span>
+                    </div>
+                    <div class="round-rows">
+                        ${[1, 2, 3].map(row => `
+                            <div class="clue-row">
+                                <input type="text" id="${prefix}-clue-${r}-${row}" class="clue-input" placeholder="線索 ${row}">
+                                <input type="text" id="${prefix}-code-${r}-${row}" class="code-box" maxlength="1" placeholder="?">
+                                <input type="text" id="${prefix}-inter-${r}-${row}" class="code-box enemy" maxlength="1" placeholder="✗">
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+        document.getElementById(roundsId).innerHTML = roundsHtml;
+
+        let kwHtml = '';
+        for (let k = 1; k <= 4; k++) {
+            kwHtml += `
+                <div class="keyword-card">
+                    <div class="keyword-header">0${k} 號</div>
+                    <textarea id="${prefix}-kw-${k}" class="keyword-textarea" placeholder="自動同步或手寫..."></textarea>
+                </div>
+            `;
+        }
+        document.getElementById(keywordsId).innerHTML = kwHtml;
+    }
+
+    buildInterface('a', 'a-rounds-box', 'a-keywords-box', '猜 | 截');
+    buildInterface('b', 'b-rounds-box', 'b-keywords-box', '猜 | 截');
+
+
+    // 2. 核心控制：翻轉與重置
+    function toggleSide() {
+        document.body.classList.toggle('dark-mode');
+        const isDark = document.body.classList.contains('dark-mode');
+        localStorage.setItem('decrypto_v13_side', isDark ? 'B' : 'A');
+    }
+
+    function resetAllGame() {
+        if (confirm('確定要完全清空「雙面」所有填寫紀錄，重開一局嗎？')) {
+            localStorage.removeItem('decrypto_v13_data');
+            localStorage.removeItem('decrypto_v13_side');
+            document.querySelectorAll('input[type="text"], textarea').forEach(input => input.value = '');
+            document.body.classList.remove('dark-mode');
+        }
+    }
+
+    document.querySelectorAll('.btn-flip').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            toggleSide();
+        });
+    });
+
+    document.querySelectorAll('.btn-reset').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            resetAllGame();
+        });
+    });
+
+
+    // 3. 全自動多管道感應與同步功能
+    function syncRowToKeywords(side, round, row) {
+        const clueInput = document.getElementById(`${side}-clue-${round}-${row}`);
+        const codeInput = document.getElementById(`${side}-code-${round}-${row}`);
+        const interInput = document.getElementById(`${side}-inter-${round}-${row}`);
+        
+        if (!clueInput) return;
+        const clueText = clueInput.value.trim();
+        if (!clueText) return; 
+
+        [codeInput, interInput].forEach(input => {
+            if (input) {
+                let v = input.value.trim();
+                // 修正手機全形數字
+                v = v.replace(/[１２３４]/g, s => String.fromCharCode(s.charCodeAt(0) - 65248));
+                input.value = v; 
+                
+                if (['1', '2', '3', '4'].includes(v)) {
+                    const targetKw = document.getElementById(`${side}-kw-${v}`);
+                    if (targetKw) {
+                        let currentLines = targetKw.value.split('\n').map(l => l.trim()).filter(l => l !== '');
+                        if (!currentLines.includes(clueText)) {
+                            currentLines.push(clueText);
+                            targetKw.value = currentLines.join('\n');
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // 事件監聽代理
+    const appContainer = document.querySelector('.app-container');
+    appContainer.addEventListener('input', function(e) {
+        if (e.target.id) {
+            const idParts = e.target.id.split('-'); 
+            if (idParts.length === 4) {
+                const side = idParts[0];
+                const type = idParts[1];
+                const round = idParts[2];
+                const row = idParts[3];
+                
+                if (['clue', 'code', 'inter'].includes(type)) {
+                    syncRowToKeywords(side, round, row);
+                }
+            }
+        }
+        saveAllToStorage();
+    });
+
+
+    // 4. 本地存檔防刷新機制
+    function saveAllToStorage() {
+        const data = {};
+        document.querySelectorAll('input[type="text"], textarea').forEach(input => {
+            data[input.id] = input.value;
+        });
+        localStorage.setItem('decrypto_v13_data', JSON.stringify(data));
+    }
+
+    function loadAllFromStorage() {
+        const savedData = localStorage.getItem('decrypto_v13_data');
+        if (savedData) {
+            try {
+                const data = JSON.parse(savedData);
+                for (const id in data) {
+                    const el = document.getElementById(id);
+                    if (el) el.value = data[id];
+                }
+            } catch(e) { console.log(e); }
+        }
+
+        const savedSide = localStorage.getItem('decrypto_v13_side');
+        if (savedSide === 'B') {
+            document.body.classList.add('dark-mode');
+        } else {
+            document.body.classList.remove('dark-mode');
+        }
+    }
+
+    window.onload = loadAllFromStorage;
+</script>
+
+</body>
+</html>
